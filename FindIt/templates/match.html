@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+{% block title %}Match Results — FindIt{% endblock %}
+
+{% block head %}
+<style>
+  .match-card {
+    background: var(--glass-bg);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius);
+    box-shadow: var(--glass-shadow);
+    overflow: hidden;
+    margin-bottom: 1.5rem;
+  }
+  .match-card-header {
+    display:flex; align-items:center; justify-content:space-between;
+    padding:1.1rem 1.6rem;
+    background: linear-gradient(135deg,rgba(124,58,237,.35),rgba(6,182,212,.25));
+    border-bottom: 1px solid rgba(255,255,255,.1);
+  }
+  .match-item-name {
+    font-family:'Syne',sans-serif; font-size:1.15rem; font-weight:700; color:white;
+    text-transform:capitalize; display:flex; align-items:center; gap:.6rem;
+  }
+  .match-columns { display:grid; grid-template-columns:1fr 1fr; }
+  .match-side { padding:1.3rem 1.6rem; }
+  .match-side.lost  { border-right:1px solid rgba(255,255,255,.07); }
+  .match-side-label {
+    font-size:.7rem; font-weight:700; text-transform:uppercase; letter-spacing:.7px;
+    margin-bottom:.9rem; display:flex; align-items:center; gap:.4rem;
+  }
+  .match-side.lost  .match-side-label { color:#f9a8d4; }
+  .match-side.found .match-side-label { color:#6ee7b7; }
+  .detail-row { display:flex; align-items:flex-start; gap:.5rem; margin-bottom:.55rem; font-size:.83rem; }
+  .detail-row svg { flex-shrink:0; margin-top:2px; opacity:.5; }
+  .detail-label { color:rgba(255,255,255,.4); font-size:.74rem; min-width:65px; font-weight:500; }
+  .detail-value { color:rgba(255,255,255,.85); word-break:break-word; }
+  .desc-box {
+    margin-top:.75rem;
+    background:rgba(255,255,255,.05); border-radius:8px;
+    padding:.5rem .75rem; font-size:.78rem; color:rgba(255,255,255,.4);
+    font-style:italic; line-height:1.5;
+    border-left:2px solid rgba(167,139,250,.4);
+  }
+  .match-footer {
+    padding:.75rem 1.6rem;
+    background:rgba(245,158,11,.08);
+    border-top:1px solid rgba(245,158,11,.2);
+    font-size:.8rem; color:rgba(253,211,77,.8);
+    display:flex; align-items:center; gap:.5rem;
+  }
+  @media(max-width:600px){
+    .match-columns{grid-template-columns:1fr;}
+    .match-side.lost{border-right:none;border-bottom:1px solid rgba(255,255,255,.07);}
+  }
+</style>
+{% endblock %}
+
+{% block nav %}
+<nav>
+  <a href="/dashboard" class="nav-brand">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="url(#ng2)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <defs><linearGradient id="ng2" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#a78bfa"/><stop offset="100%" stop-color="#06b6d4"/></linearGradient></defs>
+      <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+    </svg>
+    <span class="brand-find">Find</span><span class="brand-it">It</span><span class="brand-dot">·</span>
+  </a>
+  <div class="nav-links">
+    <a href="/dashboard">Dashboard</a>
+    <a href="/match" class="active">Matches</a>
+    <a href="/" class="signout">Sign Out</a>
+  </div>
+</nav>
+{% endblock %}
+
+{% block content %}
+<div class="page" style="max-width:800px;">
+
+  <div class="section-head fade-up">
+    <h1>Match <em>Results</em></h1>
+    <p>Items appearing in both lost and found lists</p>
+  </div>
+
+  {% if matches %}
+  <div class="fade-up" style="margin-bottom:1.5rem;">
+    <span class="badge badge-match" style="font-size:.82rem;padding:.3rem .9rem;">
+      {{ matches|length }} match{{ 'es' if matches|length != 1 else '' }} found
+    </span>
+  </div>
+
+  {% for m in matches %}
+  <div class="match-card fade-up">
+    <div class="match-card-header">
+      <div class="match-item-name">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fcd34d" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+        {{ m.name | capitalize }}
+      </div>
+      <span class="badge badge-match">✦ Matched</span>
+    </div>
+
+    <div class="match-columns">
+      <!-- LOST -->
+      <div class="match-side lost">
+        <div class="match-side-label">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          Lost — reported by
+        </div>
+        <div class="detail-row">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <span class="detail-label">Name</span><span class="detail-value">{{ m.lost.person_name or '—' }}</span>
+        </div>
+        <div class="detail-row">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.07 12a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 2.96 1h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.09 8.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 21 16z"/></svg>
+          <span class="detail-label">Phone</span><span class="detail-value">{{ m.lost.phone or '—' }}</span>
+        </div>
+        <div class="detail-row">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          <span class="detail-label">Location</span><span class="detail-value">{{ m.lost.location or '—' }}</span>
+        </div>
+        <div class="detail-row">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          <span class="detail-label">Date</span><span class="detail-value">{{ m.lost.date or '—' }}</span>
+        </div>
+        {% if m.lost.description %}<div class="desc-box">{{ m.lost.description }}</div>{% endif %}
+      </div>
+
+      <!-- FOUND -->
+      <div class="match-side found">
+        <div class="match-side-label">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+          Found — reported by
+        </div>
+        <div class="detail-row">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <span class="detail-label">Name</span><span class="detail-value">{{ m.found.person_name or '—' }}</span>
+        </div>
+        <div class="detail-row">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.07 12a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 2.96 1h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.09 8.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 21 16z"/></svg>
+          <span class="detail-label">Phone</span><span class="detail-value">{{ m.found.phone or '—' }}</span>
+        </div>
+        <div class="detail-row">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          <span class="detail-label">Location</span><span class="detail-value">{{ m.found.location or '—' }}</span>
+        </div>
+        <div class="detail-row">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          <span class="detail-label">Date</span><span class="detail-value">{{ m.found.date or '—' }}</span>
+        </div>
+        {% if m.found.description %}<div class="desc-box">{{ m.found.description }}</div>{% endif %}
+      </div>
+    </div>
+
+    <div class="match-footer">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+      Contact the finder using the phone number above to arrange collection and verification.
+    </div>
+  </div>
+  {% endfor %}
+
+  {% else %}
+  <div class="card fade-up" style="padding:3.5rem 2rem;text-align:center;background:var(--glass-bg);">
+    <div style="width:68px;height:68px;border-radius:50%;
+                background:linear-gradient(135deg,rgba(124,58,237,.3),rgba(6,182,212,.2));
+                border:1px solid rgba(255,255,255,.15);
+                display:flex;align-items:center;justify-content:center;margin:0 auto 1.25rem;">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.4)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    </div>
+    <h3 style="font-family:'Syne',sans-serif;font-size:1.3rem;font-weight:700;margin-bottom:.5rem;color:white;">No Matches Yet</h3>
+    <p style="color:rgba(255,255,255,.4);font-size:.88rem;max-width:280px;margin:0 auto 1.5rem;">No items in common between the lost and found lists right now.</p>
+    <a href="/dashboard" class="btn btn-primary">← Back to Dashboard</a>
+  </div>
+  {% endif %}
+
+  <div style="margin-top:2rem;">
+    <a href="/dashboard" class="btn btn-glass">← Back to Dashboard</a>
+  </div>
+</div>
+{% endblock %}

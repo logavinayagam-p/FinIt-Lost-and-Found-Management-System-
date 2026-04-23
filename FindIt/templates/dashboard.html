@@ -1,0 +1,457 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — FindIt{% endblock %}
+
+{% block head %}
+<style>
+  .stats-bar{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-bottom:1.75rem;}
+  .stat-card{background:var(--glass-bg);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);
+    border:1px solid var(--glass-br);border-radius:var(--r);padding:1.2rem 1.4rem;
+    box-shadow:var(--glass-sh);position:relative;overflow:hidden;}
+  .stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;border-radius:3px 3px 0 0;}
+  .stat-card.s-lost::before{background:linear-gradient(90deg,#ec4899,#be185d);}
+  .stat-card.s-found::before{background:linear-gradient(90deg,#10b981,#059669);}
+  .stat-card.s-match::before{background:linear-gradient(90deg,#f59e0b,#d97706);}
+  .stat-num{font-family:'Syne',sans-serif;font-size:2.2rem;font-weight:800;line-height:1;margin-bottom:.2rem;}
+  .stat-card.s-lost .stat-num{color:#f9a8d4;}
+  .stat-card.s-found .stat-num{color:#6ee7b7;}
+  .stat-card.s-match .stat-num{color:#fcd34d;}
+  .stat-label{font-size:.7rem;font-weight:600;text-transform:uppercase;letter-spacing:.6px;color:rgba(255,255,255,.38);}
+
+  .search-bar{display:flex;gap:.65rem;margin-bottom:1.5rem;flex-wrap:wrap;align-items:center;}
+  .search-wrap{flex:1;min-width:200px;position:relative;}
+  .search-wrap svg{position:absolute;left:.85rem;top:50%;transform:translateY(-50%);opacity:.35;pointer-events:none;}
+  .search-wrap input{padding:.62rem 1rem .62rem 2.4rem;border-radius:999px;border:1.5px solid var(--glass-br);
+    font-family:'Inter',sans-serif;font-size:.86rem;color:white;background:rgba(255,255,255,.07);
+    backdrop-filter:blur(8px);outline:none;width:100%;transition:border-color .2s;}
+  .search-wrap input:focus{border-color:#a78bfa;}
+  .search-wrap input::placeholder{color:rgba(255,255,255,.28);}
+  .filter-tabs{display:flex;gap:.3rem;}
+  .filter-tab{padding:.38rem .9rem;border-radius:999px;font-size:.76rem;font-weight:600;
+    border:1px solid var(--glass-br);background:rgba(255,255,255,.05);
+    color:rgba(255,255,255,.45);cursor:pointer;text-decoration:none;transition:all .2s;}
+  .filter-tab:hover{background:rgba(255,255,255,.11);color:white;}
+  .filter-tab.active{background:linear-gradient(135deg,rgba(124,58,237,.48),rgba(6,182,212,.28));
+    border-color:rgba(167,139,250,.38);color:white;}
+
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:1.4rem;margin-bottom:2rem;}
+  .sec-card{background:var(--glass-bg);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);
+    border:1px solid var(--glass-br);border-radius:var(--r);box-shadow:var(--glass-sh);overflow:hidden;}
+  .sec-head{display:flex;align-items:center;justify-content:space-between;
+    padding:1rem 1.35rem;border-bottom:1px solid rgba(255,255,255,.07);}
+  .sec-head h3{font-family:'Syne',sans-serif;font-size:.95rem;font-weight:700;
+    color:white;display:flex;align-items:center;gap:.45rem;}
+  .sec-body{padding:1.1rem 1.35rem;max-height:500px;overflow-y:auto;}
+  .sec-body::-webkit-scrollbar{width:3px;}
+  .sec-body::-webkit-scrollbar-thumb{background:rgba(255,255,255,.14);border-radius:2px;}
+
+  .item-card{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);
+    border-radius:var(--rs);padding:.88rem 1rem;margin-bottom:.6rem;transition:all .18s;}
+  .item-card:hover{background:rgba(255,255,255,.09);transform:translateY(-1px);box-shadow:0 6px 18px rgba(0,0,0,.2);}
+  .item-card.claimed{opacity:.55;border-color:rgba(16,185,129,.22);}
+  .item-top{display:flex;align-items:flex-start;justify-content:space-between;gap:.5rem;margin-bottom:.42rem;}
+  .item-title{font-weight:600;font-size:.88rem;text-transform:capitalize;color:white;}
+  .item-id{font-size:.65rem;color:rgba(255,255,255,.28);margin-top:.1rem;}
+  .item-meta{display:grid;grid-template-columns:1fr 1fr;gap:.18rem .5rem;}
+  .meta-row{display:flex;align-items:center;gap:.3rem;font-size:.73rem;color:rgba(255,255,255,.42);}
+  .meta-row svg{flex-shrink:0;}
+  .meta-row span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .item-desc{font-size:.72rem;color:rgba(255,255,255,.34);background:rgba(255,255,255,.04);
+    border-radius:6px;padding:.3rem .6rem;margin-top:.42rem;line-height:1.5;font-style:italic;
+    border-left:2px solid rgba(167,139,250,.35);}
+  .item-actions{display:flex;gap:.38rem;margin-top:.5rem;}
+
+  .match-cta{background:linear-gradient(135deg,rgba(124,58,237,.28),rgba(6,182,212,.18));
+    backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);
+    border:1px solid rgba(167,139,250,.22);border-radius:var(--r);
+    padding:1.5rem 1.75rem;display:flex;align-items:center;justify-content:space-between;
+    gap:1.5rem;margin-bottom:1.75rem;box-shadow:0 8px 28px rgba(124,58,237,.14);}
+  .match-cta h3{font-family:'Syne',sans-serif;font-size:1.08rem;font-weight:700;color:white;}
+  .match-cta p{color:rgba(255,255,255,.42);font-size:.81rem;margin-top:.22rem;}
+
+  .modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.65);
+    backdrop-filter:blur(6px);z-index:300;align-items:center;justify-content:center;padding:1rem;}
+  .modal-overlay.open{display:flex;}
+  .modal{background:linear-gradient(135deg,rgba(16,12,46,.96),rgba(10,20,44,.97));
+    backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);
+    border:1px solid rgba(255,255,255,.13);border-radius:var(--rl);
+    width:100%;max-width:510px;box-shadow:0 22px 60px rgba(0,0,0,.58);
+    animation:fadeUp .28s ease both;overflow:hidden;}
+  .modal-hd{display:flex;align-items:center;justify-content:space-between;
+    padding:1.2rem 1.5rem;border-bottom:1px solid rgba(255,255,255,.07);}
+  .modal-hd h3{font-family:'Syne',sans-serif;font-size:1.02rem;font-weight:700;color:white;}
+  .modal-close{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);
+    cursor:pointer;color:rgba(255,255,255,.55);font-size:.95rem;
+    width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;transition:all .15s;}
+  .modal-close:hover{background:rgba(255,255,255,.18);color:white;}
+  .modal-body{padding:1.35rem 1.5rem;}
+  .modal-body .form-group{margin-bottom:.85rem;}
+  .form-row{display:grid;grid-template-columns:1fr 1fr;gap:.65rem;}
+  .modal-ft{padding:.85rem 1.5rem;border-top:1px solid rgba(255,255,255,.07);
+    display:flex;justify-content:flex-end;gap:.6rem;}
+
+  .confirm-ov{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);
+    backdrop-filter:blur(6px);z-index:400;align-items:center;justify-content:center;}
+  .confirm-ov.open{display:flex;}
+  .confirm-box{background:linear-gradient(135deg,rgba(16,12,46,.98),rgba(10,20,44,.99));
+    border:1px solid rgba(255,255,255,.13);border-radius:var(--r);
+    padding:2rem;max-width:340px;width:100%;text-align:center;
+    box-shadow:0 22px 60px rgba(0,0,0,.6);animation:fadeUp .22s ease both;}
+  .confirm-box h4{font-family:'Syne',sans-serif;font-size:1.08rem;font-weight:700;color:white;margin-bottom:.45rem;}
+  .confirm-box p{color:rgba(255,255,255,.42);font-size:.83rem;margin-bottom:1.4rem;}
+  .confirm-actions{display:flex;gap:.7rem;justify-content:center;}
+
+  /* Success popup */
+  .success-ov{display:none;position:fixed;inset:0;background:rgba(0,0,0,.72);
+    backdrop-filter:blur(8px);z-index:500;align-items:center;justify-content:center;padding:1rem;}
+  .success-ov.open{display:flex;}
+  .success-box{background:linear-gradient(135deg,rgba(16,12,52,.98),rgba(10,22,52,.98));
+    border:1px solid rgba(255,255,255,.14);border-radius:22px;padding:2.25rem 1.75rem;
+    max-width:390px;width:100%;text-align:center;
+    box-shadow:0 30px 72px rgba(0,0,0,.68),0 0 0 1px rgba(167,139,250,.1);
+    animation:popIn .38s cubic-bezier(.175,.885,.32,1.275) both;}
+  @keyframes popIn{from{opacity:0;transform:scale(.82);}to{opacity:1;transform:scale(1);}}
+  .s-icon{width:76px;height:76px;border-radius:50%;margin:0 auto 1.15rem;
+    display:flex;align-items:center;justify-content:center;font-size:2rem;position:relative;}
+  .s-icon::after{content:'';position:absolute;inset:-4px;border-radius:50%;
+    border:2px solid transparent;animation:spinRing 2s linear infinite;}
+  .s-icon.lost-ic{background:linear-gradient(135deg,rgba(124,58,237,.28),rgba(236,72,153,.18));}
+  .s-icon.lost-ic::after{border-top-color:#a78bfa;border-right-color:#ec4899;}
+  .s-icon.found-ic{background:linear-gradient(135deg,rgba(16,185,129,.28),rgba(6,182,212,.18));}
+  .s-icon.found-ic::after{border-top-color:#6ee7b7;border-right-color:#06b6d4;}
+  @keyframes spinRing{to{transform:rotate(360deg);}}
+  .s-title{font-family:'Syne',sans-serif;font-size:1.45rem;font-weight:800;color:white;margin-bottom:.45rem;}
+  .s-msg{color:rgba(255,255,255,.58);font-size:.88rem;line-height:1.72;margin-bottom:.65rem;}
+  .s-tip{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);
+    border-radius:10px;padding:.7rem 1rem;font-size:.78rem;color:rgba(255,255,255,.48);
+    margin-bottom:1.4rem;line-height:1.6;}
+  .s-tip strong{color:#a78bfa;}
+  .prog-bar{height:3px;background:rgba(255,255,255,.09);border-radius:3px;overflow:hidden;margin-bottom:1.2rem;}
+  .prog-fill{height:100%;background:linear-gradient(90deg,#7c3aed,#06b6d4);
+    border-radius:3px;width:100%;animation:drain 5s linear forwards;}
+  @keyframes drain{from{width:100%;}to{width:0%;}}
+  .empty-s{text-align:center;padding:2.2rem 1rem;color:rgba(255,255,255,.24);font-size:.82rem;}
+
+  @media(max-width:640px){
+    .grid-2{grid-template-columns:1fr;}
+    .stats-bar{grid-template-columns:1fr;}
+    .match-cta{flex-direction:column;align-items:flex-start;}
+    .form-row{grid-template-columns:1fr;}
+    .item-meta{grid-template-columns:1fr;}
+    .filter-tabs{flex-wrap:wrap;}
+  }
+</style>
+{% endblock %}
+
+{% block nav %}
+<nav>
+  <a href="/dashboard" class="nav-brand">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="url(#ng)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <defs><linearGradient id="ng" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#a78bfa"/><stop offset="100%" stop-color="#06b6d4"/></linearGradient></defs>
+      <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+    </svg>
+    <span>Find</span><span class="brand-it">It</span><span class="brand-dot">·</span>
+  </a>
+  <div class="nav-links">
+    <a href="/dashboard" class="active">Dashboard</a>
+    <a href="/match">Matches</a>
+    {% if is_admin %}<a href="/admin">Admin</a>{% endif %}
+    <a href="/export">Export</a>
+    <a href="/logout" class="signout">Sign Out</a>
+  </div>
+</nav>
+{% endblock %}
+
+{% block content %}
+<div class="page">
+
+  <div class="section-head fade-up">
+    <h1>Item <em>Dashboard</em></h1>
+    <p>Logged in as <strong style="color:#a78bfa;">{{ user_name }}</strong> · Report, search and match lost &amp; found items</p>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-bar fade-up">
+    <div class="stat-card s-lost">
+      <div class="stat-num">{{ lost|length }}</div>
+      <div class="stat-label">Lost Items</div>
+    </div>
+    <div class="stat-card s-found">
+      <div class="stat-num">{{ found|length }}</div>
+      <div class="stat-label">Found Items</div>
+    </div>
+    <div class="stat-card s-match">
+      {% set ln = lost  | map(attribute='item_name') | map('lower') | list %}
+      {% set fn = found | map(attribute='item_name') | map('lower') | list %}
+      {% set c = namespace(n=0) %}
+      {% for name in ln %}{% if name in fn %}{% set c.n = c.n + 1 %}{% endif %}{% endfor %}
+      <div class="stat-num">{{ c.n }}</div>
+      <div class="stat-label">Matches</div>
+    </div>
+  </div>
+
+  <!-- Search & Filter -->
+  <form class="search-bar fade-up" method="GET" action="/dashboard">
+    <div class="search-wrap">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="text" name="q" value="{{ q }}" placeholder="Search by name, location, description…"/>
+    </div>
+    <div class="filter-tabs">
+      <a href="/dashboard?q={{ q }}&filter=all"     class="filter-tab {% if filt=='all' %}active{% endif %}">All</a>
+      <a href="/dashboard?q={{ q }}&filter=open"    class="filter-tab {% if filt=='open' %}active{% endif %}">Open</a>
+      <a href="/dashboard?q={{ q }}&filter=claimed" class="filter-tab {% if filt=='claimed' %}active{% endif %}">Claimed</a>
+    </div>
+    <button type="submit" class="btn btn-primary btn-sm">Search</button>
+  </form>
+
+  <!-- Match CTA -->
+  <div class="match-cta fade-up">
+    <div>
+      <h3>✦ Run a Match Check</h3>
+      <p>See if any lost items have been found and are waiting for their owner.</p>
+    </div>
+    <a href="/match" class="btn btn-gold" style="white-space:nowrap;">Check Matches →</a>
+  </div>
+
+  <!-- Item Columns -->
+  <div class="grid-2 fade-up-2">
+
+    <!-- LOST -->
+    <div class="sec-card">
+      <div class="sec-head">
+        <h3>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#f9a8d4" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          Lost Items
+        </h3>
+        <div style="display:flex;align-items:center;gap:.5rem;">
+          <span class="badge badge-lost">{{ lost|length }}</span>
+          <button class="btn btn-primary btn-sm" onclick="openModal('ml')">+ Report</button>
+        </div>
+      </div>
+      <div class="sec-body">
+        {% if lost %}
+          {% for item in lost %}
+          <div class="item-card {% if item.status=='claimed' %}claimed{% endif %}">
+            <div class="item-top">
+              <div>
+                <div class="item-title">{{ item.item_name }}</div>
+                <div class="item-id">ID: {{ item.id }}</div>
+              </div>
+              {% if item.status == 'claimed' %}
+                <span class="badge badge-found">✓ Claimed</span>
+              {% else %}
+                <span class="badge badge-lost">open</span>
+              {% endif %}
+            </div>
+            <div class="item-meta">
+              <div class="meta-row"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span>{{ item.person_name or '—' }}</span></div>
+              <div class="meta-row"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.07 12a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 2.96 1h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L7.09 8.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 21 16z"/></svg><span>{{ item.phone or '—' }}</span></div>
+              <div class="meta-row"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg><span>{{ item.location or '—' }}</span></div>
+              <div class="meta-row"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span>{{ item.date or '—' }}</span></div>
+            </div>
+            {% if item.description %}<div class="item-desc">{{ item.description }}</div>{% endif %}
+            <div class="item-actions">
+              <form action="/claim/lost/{{ item.id }}" method="POST" style="display:inline;">
+                <button type="submit" class="btn btn-sm {% if item.status=='claimed' %}btn-glass{% else %}btn-green{% endif %}" style="padding:.26rem .72rem;font-size:.7rem;">
+                  {% if item.status=='claimed' %}↩ Unmark{% else %}✓ Claim{% endif %}
+                </button>
+              </form>
+              {% if item.reported_by == user or is_admin %}
+              <button class="btn btn-sm btn-glass"
+                      style="padding:.26rem .72rem;font-size:.7rem;color:#f9a8d4;border-color:rgba(236,72,153,.28);"
+                      onclick="confirmDelete('lost','{{ item.id }}','{{ item.item_name }}')">🗑 Delete</button>
+              {% endif %}
+            </div>
+          </div>
+          {% endfor %}
+        {% else %}
+        <div class="empty-s">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" style="margin:0 auto .55rem;display:block;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          No lost items{% if q %} matching "{{ q }}"{% endif %}.
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- FOUND -->
+    <div class="sec-card">
+      <div class="sec-head">
+        <h3>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6ee7b7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+          Found Items
+        </h3>
+        <div style="display:flex;align-items:center;gap:.5rem;">
+          <span class="badge badge-found">{{ found|length }}</span>
+          <button class="btn btn-green btn-sm" onclick="openModal('mf')">+ Report</button>
+        </div>
+      </div>
+      <div class="sec-body">
+        {% if found %}
+          {% for item in found %}
+          <div class="item-card {% if item.status=='claimed' %}claimed{% endif %}">
+            <div class="item-top">
+              <div>
+                <div class="item-title">{{ item.item_name }}</div>
+                <div class="item-id">ID: {{ item.id }}</div>
+              </div>
+              {% if item.status == 'claimed' %}
+                <span class="badge badge-found">✓ Claimed</span>
+              {% else %}
+                <span class="badge badge-found">open</span>
+              {% endif %}
+            </div>
+            <div class="item-meta">
+              <div class="meta-row"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span>{{ item.person_name or '—' }}</span></div>
+              <div class="meta-row"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.07 12a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 2.96 1h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L7.09 8.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 21 16z"/></svg><span>{{ item.phone or '—' }}</span></div>
+              <div class="meta-row"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg><span>{{ item.location or '—' }}</span></div>
+              <div class="meta-row"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span>{{ item.date or '—' }}</span></div>
+            </div>
+            {% if item.description %}<div class="item-desc">{{ item.description }}</div>{% endif %}
+            <div class="item-actions">
+              <form action="/claim/found/{{ item.id }}" method="POST" style="display:inline;">
+                <button type="submit" class="btn btn-sm {% if item.status=='claimed' %}btn-glass{% else %}btn-green{% endif %}" style="padding:.26rem .72rem;font-size:.7rem;">
+                  {% if item.status=='claimed' %}↩ Unmark{% else %}✓ Claim{% endif %}
+                </button>
+              </form>
+              {% if item.reported_by == user or is_admin %}
+              <button class="btn btn-sm btn-glass"
+                      style="padding:.26rem .72rem;font-size:.7rem;color:#f9a8d4;border-color:rgba(236,72,153,.28);"
+                      onclick="confirmDelete('found','{{ item.id }}','{{ item.item_name }}')">🗑 Delete</button>
+              {% endif %}
+            </div>
+          </div>
+          {% endfor %}
+        {% else %}
+        <div class="empty-s">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" style="margin:0 auto .55rem;display:block;"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+          No found items{% if q %} matching "{{ q }}"{% endif %}.
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- MODAL: Report Lost -->
+<div class="modal-overlay" id="ml" onclick="closeOnBg(event,'ml')">
+  <div class="modal">
+    <div class="modal-hd">
+      <h3>🔴 Report a Lost Item</h3>
+      <button class="modal-close" onclick="closeModal('ml')">✕</button>
+    </div>
+    <form action="/add_lost" method="POST">
+      <div class="modal-body">
+        <div class="form-group"><label>Item Name *</label><input type="text" name="item_name" placeholder="e.g. Blue backpack, iPhone 14…" required/></div>
+        <div class="form-row">
+          <div class="form-group"><label>Your Name *</label><input type="text" name="person_name" placeholder="Full name" required/></div>
+          <div class="form-group"><label>Phone *</label><input type="text" name="phone" placeholder="+91 9876543210" required/></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>Where Lost?</label><input type="text" name="location" placeholder="e.g. Bus stand, Library…"/></div>
+          <div class="form-group"><label>Date Lost</label><input type="date" name="date"/></div>
+        </div>
+        <div class="form-group"><label>Description</label><textarea name="description" placeholder="Colour, brand, unique features…"></textarea></div>
+      </div>
+      <div class="modal-ft">
+        <button type="button" class="btn btn-glass btn-sm" onclick="closeModal('ml')">Cancel</button>
+        <button type="submit" class="btn btn-primary btn-sm">Submit Report</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL: Report Found -->
+<div class="modal-overlay" id="mf" onclick="closeOnBg(event,'mf')">
+  <div class="modal">
+    <div class="modal-hd">
+      <h3>🟢 Report a Found Item</h3>
+      <button class="modal-close" onclick="closeModal('mf')">✕</button>
+    </div>
+    <form action="/add_found" method="POST">
+      <div class="modal-body">
+        <div class="form-group"><label>Item Name *</label><input type="text" name="item_name" placeholder="e.g. Red wallet, House keys…" required/></div>
+        <div class="form-row">
+          <div class="form-group"><label>Your Name *</label><input type="text" name="person_name" placeholder="Full name" required/></div>
+          <div class="form-group"><label>Phone *</label><input type="text" name="phone" placeholder="+91 9876543210" required/></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>Where Found?</label><input type="text" name="location" placeholder="e.g. Canteen, Parking lot…"/></div>
+          <div class="form-group"><label>Date Found</label><input type="date" name="date"/></div>
+        </div>
+        <div class="form-group"><label>Description</label><textarea name="description" placeholder="Colour, brand, condition…"></textarea></div>
+      </div>
+      <div class="modal-ft">
+        <button type="button" class="btn btn-glass btn-sm" onclick="closeModal('mf')">Cancel</button>
+        <button type="submit" class="btn btn-green btn-sm">Submit Report</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- CONFIRM DELETE -->
+<div class="confirm-ov" id="confirm-ov">
+  <div class="confirm-box">
+    <h4>Delete Item?</h4>
+    <p id="confirm-msg">This action cannot be undone.</p>
+    <div class="confirm-actions">
+      <button class="btn btn-glass btn-sm" onclick="closeConfirm()">Cancel</button>
+      <form id="confirm-form" method="POST">
+        <button type="submit" class="btn btn-sm" style="background:linear-gradient(135deg,#ec4899,#be185d);color:white;">Yes, Delete</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- SUCCESS POPUPS -->
+<div class="success-ov" id="pl">
+  <div class="success-box">
+    <div class="s-icon lost-ic">🔍</div>
+    <div class="s-title">Report Submitted!</div>
+    <div class="s-msg">Your lost item has been reported, <strong style="color:#a78bfa;">{{ user_name }}</strong>!<br>Don't worry — our community is on the lookout.</div>
+    <div class="s-tip">💡 <strong>What happens next?</strong><br>If someone reports finding your item, you'll get an <strong>instant email</strong> with their contact details!</div>
+    <div class="prog-bar"><div class="prog-fill"></div></div>
+    <button class="btn btn-primary btn-full" onclick="closePopup('pl')">Got it, thanks! ✓</button>
+  </div>
+</div>
+
+<div class="success-ov" id="pf">
+  <div class="success-box">
+    <div class="s-icon found-ic">🎉</div>
+    <div class="s-title">Thank You!</div>
+    <div class="s-msg">You're a hero, <strong style="color:#6ee7b7;">{{ user_name }}</strong>!<br>The found item has been reported.</div>
+    <div class="s-tip">💡 <strong>What happens next?</strong><br>If this matches a lost item, the owner will be <strong>notified by email</strong> and can contact you!</div>
+    <div class="prog-bar"><div class="prog-fill"></div></div>
+    <button class="btn btn-green btn-full" onclick="closePopup('pf')">Awesome, thanks! ✓</button>
+  </div>
+</div>
+
+<script>
+function openModal(id){document.getElementById(id).classList.add('open');document.body.style.overflow='hidden';}
+function closeModal(id){document.getElementById(id).classList.remove('open');document.body.style.overflow='';}
+function closeOnBg(e,id){if(e.target===document.getElementById(id))closeModal(id);}
+function confirmDelete(kind,id,name){
+  document.getElementById('confirm-msg').textContent='Delete "'+name+'"? This cannot be undone.';
+  document.getElementById('confirm-form').action='/delete/'+kind+'/'+id;
+  document.getElementById('confirm-ov').classList.add('open');
+  document.body.style.overflow='hidden';
+}
+function closeConfirm(){document.getElementById('confirm-ov').classList.remove('open');document.body.style.overflow='';}
+function closePopup(id){
+  document.getElementById(id).classList.remove('open');
+  document.body.style.overflow='';
+  var url=new URL(window.location);url.searchParams.delete('popup');window.history.replaceState({},'',url);
+}
+document.addEventListener('keydown',function(e){
+  if(e.key==='Escape'){
+    document.querySelectorAll('.modal-overlay.open,.confirm-ov.open').forEach(function(m){
+      m.classList.remove('open');document.body.style.overflow='';
+    });
+  }
+});
+window.addEventListener('DOMContentLoaded',function(){
+  var p=new URLSearchParams(window.location.search).get('popup');
+  if(p==='lost'){document.getElementById('pl').classList.add('open');document.body.style.overflow='hidden';setTimeout(function(){closePopup('pl');},5000);}
+  else if(p==='found'){document.getElementById('pf').classList.add('open');document.body.style.overflow='hidden';setTimeout(function(){closePopup('pf');},5000);}
+});
+</script>
+{% endblock %}

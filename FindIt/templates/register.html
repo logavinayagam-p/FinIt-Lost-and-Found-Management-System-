@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Register — FindIt{% endblock %}
+
+{% block content %}
+<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:2rem;position:relative;z-index:1;">
+
+  <div style="position:fixed;top:40%;left:50%;transform:translate(-50%,-50%);width:600px;height:600px;border-radius:50%;pointer-events:none;background:radial-gradient(circle,rgba(6,182,212,.12),transparent 70%);"></div>
+
+  <div style="width:100%;max-width:460px;">
+
+    <div class="fade-up" style="text-align:center;margin-bottom:2rem;">
+      <div style="display:inline-flex;align-items:center;justify-content:center;width:72px;height:72px;border-radius:20px;margin-bottom:1rem;background:linear-gradient(135deg,rgba(6,182,212,.5),rgba(124,58,237,.4));border:1px solid rgba(255,255,255,.2);backdrop-filter:blur(12px);box-shadow:0 8px 32px rgba(6,182,212,.35);">
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
+      </div>
+      <h1 style="font-family:'Syne',sans-serif;font-size:2.2rem;font-weight:800;color:white;letter-spacing:-1px;">
+        Find<span style="background:linear-gradient(90deg,#a78bfa,#06b6d4);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">It</span>
+      </h1>
+      <p style="color:rgba(255,255,255,.5);font-size:.88rem;margin-top:.3rem;">Create your free account</p>
+    </div>
+
+    <div class="card fade-up-2" style="padding:2rem;">
+      <h2 style="font-family:'Syne',sans-serif;font-size:1.15rem;font-weight:700;margin-bottom:1.5rem;color:white;">Join FindIt</h2>
+
+      {% if error %}
+      <div class="alert alert-error">{{ error }}</div>
+      {% endif %}
+
+      <form action="/register" method="POST">
+
+        <!-- Full Name -->
+        <div class="form-group">
+          <label>Full Name *</label>
+          <div style="position:relative;">
+            <svg style="position:absolute;left:.9rem;top:50%;transform:translateY(-50%);opacity:.4;pointer-events:none;" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            <input type="text" name="full_name" placeholder="Your full name" required style="padding-left:2.5rem;" autofocus/>
+          </div>
+        </div>
+
+        <!-- Email -->
+        <div class="form-group">
+          <label>Email Address *</label>
+          <div style="position:relative;">
+            <svg style="position:absolute;left:.9rem;top:50%;transform:translateY(-50%);opacity:.4;pointer-events:none;" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+            <input type="text" name="email" placeholder="you@example.com" required style="padding-left:2.5rem;"/>
+          </div>
+          <p style="font-size:.72rem;color:rgba(255,255,255,.3);margin-top:.3rem;">📧 Used to notify you when your item is found</p>
+        </div>
+
+        <!-- Username -->
+        <div class="form-group">
+          <label>Username *</label>
+          <div style="position:relative;">
+            <svg style="position:absolute;left:.9rem;top:50%;transform:translateY(-50%);opacity:.4;pointer-events:none;" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            <input type="text" name="username" placeholder="Choose a username" required style="padding-left:2.5rem;"/>
+          </div>
+        </div>
+
+        <!-- Password row -->
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem;">
+          <div class="form-group">
+            <label>Password *</label>
+            <input type="password" name="password" placeholder="Password" required/>
+          </div>
+          <div class="form-group">
+            <label>Confirm *</label>
+            <input type="password" name="confirm" placeholder="Repeat" required/>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-cyan btn-full" style="margin-top:.5rem;">Create Account →</button>
+      </form>
+
+      <div class="divider">already have an account?</div>
+      <a href="/" class="btn btn-glass btn-full">Sign In</a>
+    </div>
+
+    <p class="fade-up-3" style="text-align:center;color:rgba(255,255,255,.3);font-size:.75rem;margin-top:1.25rem;">
+      Your email is only used for match notifications. We don't spam.
+    </p>
+  </div>
+</div>
+{% endblock %}
